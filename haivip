@@ -1,0 +1,141 @@
+-- LocalScript (place in StarterPlayerScripts)
+
+-- Fly variables
+local flying = false
+local speed = 50
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = char:WaitForChild("HumanoidRootPart")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- GUI creation
+local screenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+screenGui.Name = "haidzFlyMenu"
+
+-- Toggle Button
+local toggleButton = Instance.new("TextButton", screenGui)
+toggleButton.Size = UDim2.new(0, 25, 0, 25)
+toggleButton.Position = UDim2.new(0, 10, 0, 10)
+toggleButton.BackgroundColor3 = Color3.new(0, 0, 0)
+toggleButton.Text = ""
+toggleButton.Name = "ToggleButton"
+toggleButton.BorderSizePixel = 0
+
+-- Main Menu
+local mainFrame = Instance.new("Frame", screenGui)
+mainFrame.Size = UDim2.new(0, 200, 0, 150)
+mainFrame.Position = UDim2.new(0, 40, 0, 10)
+mainFrame.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+mainFrame.Visible = true
+mainFrame.Name = "MainMenu"
+
+-- Title
+local title = Instance.new("TextLabel", mainFrame)
+title.Size = UDim2.new(1, 0, 0, 30)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.Text = "haidz Fly Menu"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 18
+
+-- Fly toggle button
+local flyButton = Instance.new("TextButton", mainFrame)
+flyButton.Size = UDim2.new(1, -20, 0, 30)
+flyButton.Position = UDim2.new(0, 10, 0, 40)
+flyButton.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+flyButton.TextColor3 = Color3.new(1,1,1)
+flyButton.Text = "Toggle Fly (OFF)"
+flyButton.Font = Enum.Font.SourceSans
+flyButton.TextSize = 16
+
+-- Speed slider label
+local speedLabel = Instance.new("TextLabel", mainFrame)
+speedLabel.Size = UDim2.new(1, -20, 0, 20)
+speedLabel.Position = UDim2.new(0, 10, 0, 80)
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Font = Enum.Font.SourceSans
+speedLabel.TextSize = 16
+speedLabel.Text = "Speed: " .. tostring(speed)
+
+-- Speed change buttons
+local increaseBtn = Instance.new("TextButton", mainFrame)
+increaseBtn.Size = UDim2.new(0.5, -15, 0, 30)
+increaseBtn.Position = UDim2.new(0, 10, 0, 110)
+increaseBtn.BackgroundColor3 = Color3.new(0.3, 0.3, 0.3)
+increaseBtn.TextColor3 = Color3.new(1,1,1)
+increaseBtn.Text = "↑ Increase"
+increaseBtn.Font = Enum.Font.SourceSans
+increaseBtn.TextSize = 16
+
+local decreaseBtn = Instance.new("TextButton", mainFrame)
+decreaseBtn.Size = UDim2.new(0.5, -15, 0, 30)
+decreaseBtn.Position = UDim2.new(0.5, 5, 0, 110)
+decreaseBtn.BackgroundColor3 = Color3.new(0.3, 0.3, 0.3)
+decreaseBtn.TextColor3 = Color3.new(1,1,1)
+decreaseBtn.Text = "↓ Decrease"
+decreaseBtn.Font = Enum.Font.SourceSans
+decreaseBtn.TextSize = 16
+
+-- Hide/Show Menu
+toggleButton.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+-- Fly Function
+local function startFlying()
+	flying = true
+	local bv = Instance.new("BodyVelocity", humanoidRootPart)
+	bv.Name = "FlyVelocity"
+	bv.MaxForce = Vector3.new(1,1,1) * math.huge
+	bv.Velocity = Vector3.zero
+
+	local bg = Instance.new("BodyGyro", humanoidRootPart)
+	bg.Name = "FlyGyro"
+	bg.MaxTorque = Vector3.new(1,1,1) * math.huge
+	bg.CFrame = humanoidRootPart.CFrame
+
+	RunService:BindToRenderStep("Flying", Enum.RenderPriority.Input.Value, function()
+		local move = Vector3.zero
+		if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + workspace.CurrentCamera.CFrame.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - workspace.CurrentCamera.CFrame.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - workspace.CurrentCamera.CFrame.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + workspace.CurrentCamera.CFrame.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
+		if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - Vector3.new(0, 1, 0) end
+
+		bv.Velocity = move.Unit * speed
+		if move == Vector3.zero then bv.Velocity = Vector3.zero end
+		bg.CFrame = workspace.CurrentCamera.CFrame
+	end)
+end
+
+local function stopFlying()
+	flying = false
+	RunService:UnbindFromRenderStep("Flying")
+	if humanoidRootPart:FindFirstChild("FlyVelocity") then humanoidRootPart.FlyVelocity:Destroy() end
+	if humanoidRootPart:FindFirstChild("FlyGyro") then humanoidRootPart.FlyGyro:Destroy() end
+end
+
+-- Button Events
+flyButton.MouseButton1Click:Connect(function()
+	if not flying then
+		startFlying()
+		flyButton.Text = "Toggle Fly (ON)"
+	else
+		stopFlying()
+		flyButton.Text = "Toggle Fly (OFF)"
+	end
+end)
+
+increaseBtn.MouseButton1Click:Connect(function()
+	speed = speed + 10
+	speedLabel.Text = "Speed: " .. tostring(speed)
+end)
+
+decreaseBtn.MouseButton1Click:Connect(function()
+	speed = math.max(10, speed - 10)
+	speedLabel.Text = "Speed: " .. tostring(speed)
+end)
